@@ -2,6 +2,14 @@
 
 Every release of the `caldrix` chart, newest first.
 
+## [0.1.2] - unreleased
+
+### Changed
+
+- The default image is `ghcr.io/caldrix-ai/caldrix:<appVersion>` (`0.2.0`), the plain tag the image now ships
+  under, in place of `<appVersion>-cpu`. The image carries the same release binaries as `0.2.0-cpu`, which stays
+  published; set `image.tag: 0.2.0-cpu` to keep the old one.
+
 ## [0.1.1] - 2026-11-04
 
 ### Changed

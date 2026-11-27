@@ -60,13 +60,13 @@ The ServiceAccount's name.
 
 {{/*
 The image reference: <repository>@<digest> when image.digest is set, else <repository>:<tag>, the tag
-defaulting to <appVersion>-cpu.
+defaulting to <appVersion>.
 */}}
 {{- define "caldrix.image" -}}
 {{- if .Values.image.digest }}
 {{- printf "%s@%s" .Values.image.repository .Values.image.digest }}
 {{- else }}
-{{- printf "%s:%s" .Values.image.repository (default (printf "%s-cpu" .Chart.AppVersion) .Values.image.tag) }}
+{{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) }}
 {{- end }}
 {{- end }}
 

@@ -6,7 +6,7 @@ replicaCount: 1
 image:
   # The caldrix image.
   repository: ghcr.io/caldrix-ai/caldrix
-  # The tag; empty means <appVersion>-cpu.
+  # The tag; empty means <appVersion>.
   tag: ""
   # A digest (sha256:...); when set it wins over the tag.
   digest: ""

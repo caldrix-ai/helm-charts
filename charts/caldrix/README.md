@@ -39,7 +39,7 @@ curl http://localhost:8425/v1/models
 | key | default | meaning |
 |---|---|---|
 | `image.repository` | `ghcr.io/caldrix-ai/caldrix` | the caldrix image |
-| `image.tag` | `""` | empty means `<appVersion>-cpu` |
+| `image.tag` | `""` | empty means `<appVersion>` |
 | `image.digest` | `""` | a `sha256:…` digest; when set it wins over the tag, rendered `repository@sha256:…` |
 | `image.pullPolicy` | `IfNotPresent` | |
 | `image.gpu` | `false` | your plain statement that the image named above carries a GPU lane; the one switch the GPU rule reads |
