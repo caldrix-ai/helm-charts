@@ -2,13 +2,19 @@
 
 Every release of the `caldrix` chart, newest first.
 
-## [0.1.2] - unreleased
+## [0.2.0] - unreleased
 
 ### Changed
 
-- The default image is `ghcr.io/caldrix-ai/caldrix:<appVersion>` (`0.2.0`), the plain tag the image now ships
-  under, in place of `<appVersion>-cpu`. The image carries the same release binaries as `0.2.0-cpu`, which stays
-  published; set `image.tag: 0.2.0-cpu` to keep the old one.
+- Breaking: `image.gpu` is gone, and the schema refuses it. The image is the same for every backend: the GPU rule
+  now describes the node, not the image. `model.backend` takes `nvidia` besides `cpu` and `hip`: `nvidia` needs
+  `gpu.enabled` and an `nvidia.com/` `gpu.resource`; `hip` needs `gpu.enabled` and the new `gpu.rocm.hostPath`, the
+  node's ROCm, mounted read-only at `/opt/rocm` in the container with `ROCM_PATH` and `LD_LIBRARY_PATH` set to it;
+  `cpu` refuses `gpu.enabled`. A wrong combination fails the install by name. Remove `image.gpu` from a values file
+  (and from `--reuse-values` upgrades) before upgrading. Neither GPU path has run in a container yet.
+- The default image is `ghcr.io/caldrix-ai/caldrix:<appVersion>`, the plain tag the image now ships under, in place
+  of `<appVersion>-cpu`, and `appVersion` is `0.3.0` (caldrix 0.3.0). Upgrading replaces the pod and pulls the new
+  image (about 540 MB). `0.2.0-cpu` and `0.2.0` stay published; set `image.tag: 0.2.0-cpu` to keep the old image.
 
 ## [0.1.1] - 2026-11-04
 

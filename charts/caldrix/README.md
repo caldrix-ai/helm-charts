@@ -42,12 +42,11 @@ curl http://localhost:8425/v1/models
 | `image.tag` | `""` | empty means `<appVersion>` |
 | `image.digest` | `""` | a `sha256:…` digest; when set it wins over the tag, rendered `repository@sha256:…` |
 | `image.pullPolicy` | `IfNotPresent` | |
-| `image.gpu` | `false` | your plain statement that the image named above carries a GPU lane; the one switch the GPU rule reads |
 | `imagePullSecrets` | `[]` | secrets for a private registry, as `[{name: <secret>}]` |
 | `nameOverride` / `fullnameOverride` | `""` / `""` | replace the chart's name, or the whole name, in resource names |
 | `model.name` | `smollm2-instruct` | the model: an alias, a hub id `owner/name[@revision]`, or `ollama:<tag>` |
 | `model.context` | `""` | `--ctx N` when set; a positive integer |
-| `model.backend` | `cpu` | `cpu` or `hip`; `hip` is refused unless `image.gpu` is true (the GPU rule) |
+| `model.backend` | `cpu` | `cpu`, `hip` or `nvidia`; each GPU backend has its node requirements (the GPU rule) |
 | `model.extraArgs` | `[]` | further `caldrix serve` arguments, appended verbatim |
 | `huggingface.token` | `""` | a Hugging Face token inline, rendered into a Secret the chart owns |
 | `huggingface.existingSecret` | `""` | an existing Secret holding the token; not with `huggingface.token` |
@@ -68,9 +67,10 @@ curl http://localhost:8425/v1/models
 | `tests.enabled` | `true` | the `helm test` pod; `false` renders none |
 | `tests.image` | `curlimages/curl:8.17.0@sha256:935d…ff40` | the test pod's image, pinned by digest (the caldrix image has no `curl`); the one third-party image the chart names, used only by `helm test` |
 | `resources` | requests `cpu: 2`, `memory: 4Gi`; no limits | the server sizes its thread pool from the CPU quota, so a CPU limit sets its thread count |
-| `gpu.enabled` | `false` | request a GPU; refused unless `image.gpu` is true (the GPU rule) |
-| `gpu.resource` / `gpu.count` | `amd.com/gpu` / `1` | the node resource requested, and how many |
-| `gpu.runtimeClassName` | `""` | an optional RuntimeClass, with `gpu.enabled` |
+| `gpu.enabled` | `false` | request a GPU; `hip` and `nvidia` need it and `cpu` refuses it (the GPU rule) |
+| `gpu.resource` / `gpu.count` | `amd.com/gpu` / `1` | the node resource requested, and how many; `nvidia` needs an `nvidia.com/` resource |
+| `gpu.runtimeClassName` | `""` | an optional RuntimeClass, with `gpu.enabled` (the NVIDIA toolkit's, where the cluster needs one) |
+| `gpu.rocm.hostPath` | `""` | `hip` only, and required there: the node's ROCm prefix (for example `/opt/rocm`), mounted read-only at `/opt/rocm` in the container |
 | `probes.startup` | `failureThreshold: 60`, `periodSeconds: 10` | the download-and-compile allowance |
 | `probes.readiness` / `probes.liveness` | `periodSeconds: 10` / `30` | `GET /healthz`; a probe's `httpGet` is merged over that one (its keys win) |
 | `serviceAccount.create` / `name` / `annotations` | `true` / `""` / `{}` | the ServiceAccount; an empty name means the release's full name |
@@ -85,9 +85,22 @@ curl http://localhost:8425/v1/models
 
 ## The GPU rule
 
-`gpu.enabled: true` or `model.backend: hip` renders only with `image.gpu: true`, your statement that the image you
-named carries a GPU lane, because neither a tag nor a digest says anything about lanes. Otherwise `helm install` fails
-with one sentence saying the ROCm image is not published yet; the default image is the CPU one.
+The image is the same for every backend and carries no GPU library: the node supplies the GPU's. A wrong
+combination fails `helm install` with one sentence naming it.
+
+- `model.backend: nvidia` needs `gpu.enabled: true` and an `nvidia.com/` `gpu.resource` (`nvidia.com/gpu`), on a
+  node whose NVIDIA container toolkit (or the GPU Operator) injects the driver library into the container; set
+  `gpu.runtimeClassName` where the cluster's toolkit needs one. Nothing is mounted.
+- `model.backend: hip` needs `gpu.enabled: true` and `gpu.rocm.hostPath`, the node's ROCm prefix: ROCm installed on
+  the node (AMD's device plugin and GPU Operator do not install it). The chart mounts it read-only at `/opt/rocm` in
+  the container, whatever its path on the node, sets `ROCM_PATH=/opt/rocm` and puts `/opt/rocm/lib` on
+  `LD_LIBRARY_PATH`. The pod reads a host directory, which a cluster's Pod Security admission may refuse. The GPU's
+  device files on the node are usually readable only by its `render` (and `video`) group: set
+  `podSecurityContext.supplementalGroups` to those groups' IDs on the node, or the server, which runs as user 10001,
+  cannot open them.
+- `model.backend: cpu` refuses `gpu.enabled`, and `gpu.rocm.hostPath` is refused for any backend but `hip`.
+
+Neither GPU path has run in a container yet: the chart renders them, and the first box runs are owed.
 
 ## Storage
 

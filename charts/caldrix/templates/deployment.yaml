@@ -78,6 +78,12 @@ spec:
                   key: HF_TOKEN
                   {{- end }}
             {{- end }}
+            {{- if eq .Values.model.backend "hip" }}
+            - name: ROCM_PATH
+              value: "/opt/rocm"
+            - name: LD_LIBRARY_PATH
+              value: "/opt/rocm/lib"
+            {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -101,6 +107,11 @@ spec:
               mountPath: /data/huggingface
             - name: cache
               mountPath: /cache
+            {{- if eq .Values.model.backend "hip" }}
+            - name: rocm
+              mountPath: "/opt/rocm"
+              readOnly: true
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -115,6 +126,12 @@ spec:
         - name: cache
           emptyDir:
             sizeLimit: 1Gi
+        {{- if eq .Values.model.backend "hip" }}
+        - name: rocm
+          hostPath:
+            path: {{ .Values.gpu.rocm.hostPath | quote }}
+            type: Directory
+        {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

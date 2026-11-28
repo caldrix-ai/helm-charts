@@ -12,8 +12,6 @@ image:
   digest: ""
   # The image pull policy.
   pullPolicy: IfNotPresent
-  # Your plain statement that the image above carries a GPU lane; the one switch the GPU rule reads.
-  gpu: false
 
 # Secrets for pulling from a private registry, as [{name: <secret>}].
 imagePullSecrets: []
@@ -27,7 +25,8 @@ model:
   name: smollm2-instruct
   # The context length (--ctx N), a positive integer; empty keeps the server's default.
   context: ""
-  # The backend: cpu, or hip (refused unless image.gpu is true).
+  # The backend: cpu, hip (needs gpu.enabled and gpu.rocm.hostPath) or nvidia (needs gpu.enabled and an
+  # nvidia.com/ gpu.resource). The image is the same for each: the node supplies the GPU's libraries.
   backend: cpu
   # Further `caldrix serve` arguments, appended verbatim.
   extraArgs: []
@@ -97,14 +96,18 @@ resources:
     memory: 4Gi
 
 gpu:
-  # Request a GPU (refused unless image.gpu is true).
+  # Request a GPU; model.backend hip and nvidia need it, and cpu refuses it.
   enabled: false
-  # The node resource to request.
+  # The node resource to request: amd.com/gpu for hip; nvidia.com/gpu (or another nvidia.com/ one) for nvidia.
   resource: amd.com/gpu
   # How many.
   count: 1
-  # An optional RuntimeClass.
+  # An optional RuntimeClass (for example the NVIDIA container toolkit's, where the cluster needs one).
   runtimeClassName: ""
+  rocm:
+    # model.backend hip only: the node's ROCm prefix (for example /opt/rocm), mounted read-only at /opt/rocm in
+    # the container, with ROCM_PATH=/opt/rocm and /opt/rocm/lib on LD_LIBRARY_PATH. The image carries no ROCm.
+    hostPath: ""
 
 # Each probe is GET /healthz on the http port; an httpGet given here is merged over that one (its keys win).
 probes:

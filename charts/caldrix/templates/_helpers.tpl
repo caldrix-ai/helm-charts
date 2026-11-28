@@ -87,8 +87,21 @@ The container's args, a YAML list: serve <model> --host 0.0.0.0 --port 8425 --ba
 The values rules that fail the render by name (the GPU, replica and secret rules).
 */}}
 {{- define "caldrix.validate" -}}
-{{- if and (or .Values.gpu.enabled (eq .Values.model.backend "hip")) (not .Values.image.gpu) }}
-{{- fail "caldrix: gpu.enabled and model.backend hip need image.gpu: true (your statement that the image at image.repository carries a GPU lane); the ROCm image is not published yet and the default image is the CPU one" }}
+{{- $backend := .Values.model.backend }}
+{{- if and (ne $backend "cpu") (not .Values.gpu.enabled) }}
+{{- fail (printf "caldrix: model.backend %s needs gpu.enabled: true (the pod must request the node's GPU)" $backend) }}
+{{- end }}
+{{- if and (eq $backend "cpu") .Values.gpu.enabled }}
+{{- fail "caldrix: gpu.enabled requests a GPU that model.backend cpu does not use; set model.backend to hip or nvidia" }}
+{{- end }}
+{{- if and (eq $backend "hip") (not .Values.gpu.rocm.hostPath) }}
+{{- fail "caldrix: model.backend hip needs gpu.rocm.hostPath (the node's ROCm, mounted read-only)" }}
+{{- end }}
+{{- if and (ne $backend "hip") .Values.gpu.rocm.hostPath }}
+{{- fail "caldrix: gpu.rocm.hostPath is read by model.backend hip only; unset it for this backend" }}
+{{- end }}
+{{- if and (eq $backend "nvidia") (not (hasPrefix "nvidia.com/" .Values.gpu.resource)) }}
+{{- fail "caldrix: model.backend nvidia needs gpu.resource nvidia.com/gpu or another nvidia.com/ resource (the default, amd.com/gpu, is the AMD one)" }}
 {{- end }}
 {{- if and (gt (int .Values.replicaCount) 1) .Values.persistence.enabled (not (has "ReadWriteMany" .Values.persistence.accessModes)) }}
 {{- fail "caldrix: replicaCount above 1 needs persistence.accessModes to include ReadWriteMany, or persistence.enabled: false (one ReadWriteOnce volume has one writer)" }}
