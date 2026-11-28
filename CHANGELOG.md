@@ -2,7 +2,7 @@
 
 Every release of the `caldrix` chart, newest first.
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-11-28
 
 ### Changed
 

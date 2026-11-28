@@ -1,6 +1,6 @@
 # caldrix
 
-The `caldrix` chart runs one `caldrix serve` of one model on Kubernetes, from the caldrix CPU image
+The `caldrix` chart runs one `caldrix serve` of one model on Kubernetes, from the caldrix image
 (`ghcr.io/caldrix-ai/caldrix`). The server is OpenAI-compatible; see the
 [caldrix docs](https://github.com/caldrix-ai/caldrix/blob/main/docs/serve.md).
 
@@ -22,7 +22,7 @@ load. A startup probe allows 60 × 10 s for that.
 ## Install
 
 ```sh
-helm install caldrix oci://ghcr.io/caldrix-ai/charts/caldrix --version 0.1.0 \
+helm install caldrix oci://ghcr.io/caldrix-ai/charts/caldrix --version 0.2.0 \
   --namespace caldrix --create-namespace
 helm test caldrix --namespace caldrix
 ```
@@ -126,7 +126,7 @@ pre-pull job.
 
 ## Verified
 
-Verified: installed with kind in a virtual machine, at the desk and on the release runner, on the CPU image `ghcr.io/caldrix-ai/caldrix:0.2.0-cpu` with the default model; each time `helm test` passed and one chat request answered. Not yet run on a cluster of any other kind, and not on any GPU.
+Verified: chart 0.2.0 installed with kind in a virtual machine on the release runner, on the image `ghcr.io/caldrix-ai/caldrix:0.3.0` with the default model; `helm test` passed and one chat request answered. Not yet run on a cluster of any other kind, and not on any GPU.
 
 ## License
 
